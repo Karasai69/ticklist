@@ -12,6 +12,7 @@ export const VERDICT_TONE = {
   WAIT_TREND: 'wait',
   WAIT_RR: 'wait',
   CHECK_HALAL: 'wait',
+  NO_DATA: 'bad',
   SKIP_WEAK: 'bad',
   NOT_HALAL: 'bad',
 }

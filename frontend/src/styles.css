@@ -162,3 +162,7 @@ button, input { font: inherit; color: inherit; }
 .chip.bad { background: #2a1a1c; color: #f08a84; }
 .x { width: 36px; height: 36px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
 .x:hover { background: #1a2029; color: var(--red); }
+
+.watch-add { align-items: center; flex-wrap: wrap; }
+.progress { height: 4px; margin-top: 14px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
+.progress div { height: 4px; background: #2dd4bf; transition: width .3s; }

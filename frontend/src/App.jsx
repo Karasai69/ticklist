@@ -8,6 +8,7 @@ import ScoreRings from './components/ScoreRings.jsx'
 import TradeCalc from './components/TradeCalc.jsx'
 import FearGreed from './components/FearGreed.jsx'
 import Watchlist from './components/Watchlist.jsx'
+import Screener from './components/Screener.jsx'
 
 const QUICK = ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN']
 
@@ -26,7 +27,10 @@ export default function App() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [view, setView] = useState(() => (new URLSearchParams(window.location.search).get('view') === 'watch' ? 'watch' : 'analysis'))
+  const [view, setView] = useState(() => {
+    const v = new URLSearchParams(window.location.search).get('view')
+    return v === 'watch' || v === 'screener' ? v : 'analysis'
+  })
   const capitalNum = Number(String(form.capital).replace(/\s/g, '').replace(',', '.')) || 12_000_000
 
   const run = useCallback(
@@ -69,6 +73,11 @@ export default function App() {
           <Watchlist goal={form.goal} capital={capitalNum} onOpen={(t) => run({ ticker: t, demo: false })} />
         </div>
       )}
+
+      {/* скринер не размонтируем при переходе на другую вкладку, чтобы не терять результаты */}
+      <div className="wrap" style={{ paddingTop: 16, display: view === 'screener' ? 'block' : 'none' }}>
+        <Screener goal={form.goal} capital={capitalNum} onOpen={(t) => run({ ticker: t, demo: false })} />
+      </div>
 
       {view === 'analysis' && error && (
         <div className="wrap">

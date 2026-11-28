@@ -15,6 +15,7 @@ export default function Header({ form, setForm, onSubmit, market, loading, view,
         <nav className="seg" aria-label="Раздел">
           <button type="button" className={view === 'analysis' ? 'on' : ''} onClick={() => setView('analysis')}>Анализ</button>
           <button type="button" className={view === 'watch' ? 'on' : ''} onClick={() => setView('watch')}>Наблюдение</button>
+          <button type="button" className={view === 'screener' ? 'on' : ''} onClick={() => setView('screener')}>Скринер</button>
         </nav>
         <label className="search">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

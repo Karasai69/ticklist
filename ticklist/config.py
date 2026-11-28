@@ -22,6 +22,15 @@ SECTOR_PE: dict[str, tuple[float, float]] = {
 }
 DEFAULT_PE_RANGE = (15, 25)
 
+# Запасной сектор для популярных тикеров — когда Yahoo не отдаёт сводку по компании.
+SECTOR_FALLBACK: dict[str, str] = {
+    **{t: "Technology" for t in ("AAPL", "MSFT", "NVDA", "AMD", "AVGO", "INTC", "QCOM", "MRVL", "ORCL", "ADBE", "CRM", "DELL", "HPQ", "SONY")},
+    **{t: "Communication Services" for t in ("GOOGL", "GOOG", "META", "NFLX", "SNAP", "PINS")},
+    **{t: "Consumer Cyclical" for t in ("AMZN", "TSLA", "GM", "F", "TM", "BABA", "RIVN", "LCID", "SHOP")},
+    **{t: "Consumer Defensive" for t in ("WMT", "COST", "KO", "PEP")},
+    **{t: "Financial Services" for t in ("JPM", "BAC", "V", "MA")},
+}
+
 # Для банков и страховых Current Ratio и Debt/Equity не применяются.
 NO_BALANCE_CHECK_SECTORS = {"Financial Services"}
 

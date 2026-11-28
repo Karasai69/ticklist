@@ -71,6 +71,10 @@ def decide(fund: list[Check], tech_checks: list[Check], tech: TechContext,
 
     if s.halal_is_stop and halal == Status.FAIL:
         return Verdict("NOT_HALAL", "Не подходит", "Акция не проходит проверку на халяльность.")
+    missing = [c.name for c in fund if c.id != "halal" and c.status == Status.NA and "Не применяется" not in c.detail]
+    if len(missing) >= 3:
+        return Verdict("NO_DATA", "Недостаточно данных",
+                       "Источник не отдал часть показателей: " + ", ".join(missing) + ". Вердикт по неполным данным был бы неточным.")
     if fs is None or fs < s.fund_threshold:
         weak = [c.name for c in fund if c.status == Status.FAIL]
         why = f"Бизнес набрал {round((fs or 0) * 100)}% при пороге {s.fund_threshold * 100:.0f}%"

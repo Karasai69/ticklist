@@ -81,6 +81,8 @@ def test_pe_vs_sector():
     assert fundamental.check_pe(strong_fundamentals(pe=36)).status == Status.PARTIAL
     assert fundamental.check_pe(strong_fundamentals(pe=45)).status == Status.FAIL
     assert fundamental.check_pe(strong_fundamentals(pe=-5)).status == Status.FAIL
+    assert fundamental.check_pe(strong_fundamentals(pe=None)).status == Status.NA          # нет данных — не провал
+    assert fundamental.check_pe(strong_fundamentals(pe=30, sector="")).status == Status.NA
 
 
 def test_big_ceo_sale_fails_insiders():
@@ -193,3 +195,28 @@ def test_vest_then_sell_is_not_a_big_sale():
 def test_eps_years_plural():
     c = fundamental.check_eps(strong_fundamentals(eps_annual=[1, 1.2, 1.4, 1.7]), S)
     assert "4 года" in c.detail
+
+
+# --- Запасные расчёты, когда Yahoo не отдаёт сводку (облачный сервер) -------------
+def test_ratios_from_statements():
+    from ticklist.data.yahoo import ratios_from_statements
+    cols = pd.to_datetime(["2026-06-30", "2025-06-30"])        # Yahoo: новые годы слева
+    income = pd.DataFrame({cols[0]: [100.0, 400.0], cols[1]: [80.0, 350.0]}, index=["Net Income", "Total Revenue"])
+    balance = pd.DataFrame({cols[0]: [500.0, 300.0, 200.0, 100.0], cols[1]: [450.0, 250.0, 210.0, 120.0]},
+                           index=["Stockholders Equity", "Current Assets", "Current Liabilities", "Total Debt"])
+    r = ratios_from_statements(income, balance)
+    assert r["roe"] == pytest.approx(0.2) and r["net_margin"] == pytest.approx(0.25)
+    assert r["current_ratio"] == pytest.approx(1.5) and r["debt_to_equity"] == pytest.approx(0.2)
+    assert ratios_from_statements(None, None) == {"roe": None, "current_ratio": None, "debt_to_equity": None, "net_margin": None}
+
+
+def test_pe_fallback_from_price_and_eps():
+    r = analyze("X", FakeProvider(strong_fundamentals(pe=None), make_ohlcv(UPTREND_BASE)))
+    pe = next(c for c in r.checks if c.id == "pe")
+    assert pe.status != Status.NA and float(pe.value) == pytest.approx(175 / 3.6, abs=0.1)
+
+
+def test_missing_data_gives_no_verdict():
+    f = strong_fundamentals(roe=None, current_ratio=None, debt_to_equity=None, net_margin=None)
+    r = analyze("X", FakeProvider(f, make_ohlcv(UPTREND_BASE)))
+    assert r.verdict.code == "NO_DATA" and r.plan is None

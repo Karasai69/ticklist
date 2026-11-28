@@ -55,8 +55,13 @@ def check_pe(f: Fundamentals) -> Check:
     lo, hi = SECTOR_PE.get(f.sector, DEFAULT_PE_RANGE)
     mid = (lo + hi) / 2
     rule = f"{f.sector or 'сектор неизвестен'}: {lo}–{hi}, лучше ≤ {mid:g}"
-    if f.pe is None or f.pe <= 0:
-        return Check("pe", SEC, "P/E к сектору", F, "убыток" if f.pe else "нет", rule)
+    eps = [e for e in f.eps_annual if e is not None]
+    if (f.pe is not None and f.pe <= 0) or (f.pe is None and eps and eps[-1] <= 0):
+        return Check("pe", SEC, "P/E к сектору", F, "убыток", rule)
+    if f.pe is None:
+        return Check("pe", SEC, "P/E к сектору", NA, "нет данных", rule)
+    if not f.sector:
+        return Check("pe", SEC, "P/E к сектору", NA, f"{f.pe:.2f}", rule, "Сектор неизвестен — сравнить не с чем")
     st = P if f.pe <= mid else H if f.pe <= hi else F
     return Check("pe", SEC, "P/E к сектору", st, f"{f.pe:.2f}", rule)
 

@@ -10,6 +10,7 @@ from functools import lru_cache
 
 import pandas as pd
 
+from ..config import SECTOR_FALLBACK
 from ..models import Fundamentals, InsiderTrade, MarketData
 from .base import DataProvider
 from .fear_greed import fetch_fear_greed
@@ -103,6 +104,32 @@ def parse_insiders(tx: pd.DataFrame | None, roster: pd.DataFrame | None, since) 
     return trades
 
 
+def _first(*values):
+    return next((v for v in values if v is not None), None)
+
+
+def _last(df, names: tuple[str, ...]) -> float | None:
+    r = _row(df, names)
+    return r[-1] if r else None
+
+
+def ratios_from_statements(income, balance) -> dict[str, float | None]:
+    """ROE, Current Ratio, Debt/Equity и чистая маржа из последнего годового отчёта."""
+    ni = _last(income, ("Net Income", "Net Income Common Stockholders"))
+    rev = _last(income, ("Total Revenue", "Operating Revenue"))
+    eq = _last(balance, ("Stockholders Equity", "Common Stock Equity"))
+    ca = _last(balance, ("Current Assets",))
+    cl = _last(balance, ("Current Liabilities",))
+    debt = _last(balance, ("Total Debt",))
+    div = lambda a, b: a / b if a is not None and b else None
+    return {
+        "roe": div(ni, eq) if eq and eq > 0 else None,
+        "current_ratio": div(ca, cl),
+        "debt_to_equity": div(debt, eq),
+        "net_margin": div(ni, rev),
+    }
+
+
 class YahooProvider(DataProvider):
     def __init__(self, halal: HalalSource | None = None, peers: dict[str, list[str]] | None = None,
                  with_fear_greed: bool = True):
@@ -132,24 +159,40 @@ class YahooProvider(DataProvider):
             income, cash = t.income_stmt, t.cashflow
         except Exception:
             income = cash = None
+        try:
+            balance = t.balance_sheet
+        except Exception:
+            balance = None
+        # С облачных серверов Yahoo часто не отдаёт сводку (.info), но отдаёт отчётность.
+        # Поэтому всё, что можно, считаем из отчётности как запасной вариант.
+        calc = ratios_from_statements(income, balance)
         peers = self.peers.get(ticker, [])
         return Fundamentals(
             ticker=ticker,
             name=info.get("longName") or info.get("shortName") or ticker,
-            sector=info.get("sector") or "",
+            sector=info.get("sector") or SECTOR_FALLBACK.get(ticker, ""),
             price=info.get("currentPrice") or info.get("regularMarketPrice"),
             pe=info.get("trailingPE"),
             eps_annual=_row(income, ("Diluted EPS", "Basic EPS")),
-            roe=info.get("returnOnEquity"),
-            current_ratio=info.get("currentRatio"),
-            debt_to_equity=de / 100 if de is not None else None,   # Yahoo отдаёт в процентах
-            net_margin=info.get("profitMargins"),
-            peer_net_margins=[self._info(p).get("profitMargins") for p in peers],
+            roe=_first(info.get("returnOnEquity"), calc["roe"]),
+            current_ratio=_first(info.get("currentRatio"), calc["current_ratio"]),
+            debt_to_equity=_first(de / 100 if de is not None else None, calc["debt_to_equity"]),  # Yahoo: в процентах
+            net_margin=_first(info.get("profitMargins"), calc["net_margin"]),
+            peer_net_margins=[self._margin(p) for p in peers],
             fcf_annual=_row(cash, ("Free Cash Flow",)),
             insider_trades=self._insiders(ticker),
             recommendation_mean=info.get("recommendationMean"),
             target_price=info.get("targetMeanPrice"),
         )
+
+    def _margin(self, symbol: str) -> float | None:
+        m = self._info(symbol).get("profitMargins")
+        if m is not None:
+            return m
+        try:
+            return ratios_from_statements(self._ticker(symbol).income_stmt, None)["net_margin"]
+        except Exception:
+            return None
 
     def _insiders(self, ticker: str) -> list[InsiderTrade] | None:
         try:

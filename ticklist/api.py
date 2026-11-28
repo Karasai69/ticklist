@@ -36,6 +36,7 @@ DEFAULT_PEERS: dict[str, list[str]] = {
     "META": ["GOOGL", "SNAP", "PINS", "MSFT", "AMZN"],
     "AMZN": ["WMT", "COST", "MSFT", "GOOGL", "BABA"],
     "TSLA": ["GM", "F", "TM", "RIVN", "LCID"],
+    "KAP.IL": ["CCJ", "UEC", "NXE", "DNN", "UUUU"],      # Казатомпром: урановые компании
 }
 
 

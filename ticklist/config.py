@@ -29,7 +29,11 @@ SECTOR_FALLBACK: dict[str, str] = {
     **{t: "Consumer Cyclical" for t in ("AMZN", "TSLA", "GM", "F", "TM", "BABA", "RIVN", "LCID", "SHOP")},
     **{t: "Consumer Defensive" for t in ("WMT", "COST", "KO", "PEP")},
     **{t: "Financial Services" for t in ("JPM", "BAC", "V", "MA")},
+    **{t: "Energy" for t in ("KAP.IL", "CCJ", "UEC", "NXE", "DNN", "UUUU")},     # уран
 }
+
+# Валюта отчётности, когда Yahoo её не сообщает (нужна, чтобы пересчитать EPS в валюту цены).
+FIN_CURRENCY_FALLBACK: dict[str, str] = {"KAP.IL": "KZT"}
 
 # Для банков и страховых Current Ratio и Debt/Equity не применяются.
 NO_BALANCE_CHECK_SECTORS = {"Financial Services"}

@@ -220,3 +220,9 @@ def test_missing_data_gives_no_verdict():
     f = strong_fundamentals(roe=None, current_ratio=None, debt_to_equity=None, net_margin=None)
     r = analyze("X", FakeProvider(f, make_ohlcv(UPTREND_BASE)))
     assert r.verdict.code == "NO_DATA" and r.plan is None
+
+
+def test_no_pe_fallback_when_currencies_differ():
+    f = strong_fundamentals(pe=None, eps_comparable=False)
+    r = analyze("X", FakeProvider(f, make_ohlcv(UPTREND_BASE)))
+    assert next(c for c in r.checks if c.id == "pe").status == Status.NA

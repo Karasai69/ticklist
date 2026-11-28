@@ -25,7 +25,7 @@ def analyze(ticker: str, provider: DataProvider, settings: Settings | None = Non
         raise ValueError(f"Недостаточно истории цен для {ticker}")
     if f.price is None:
         f.price = float(history["Close"].iloc[-1])
-    if f.pe is None and f.eps_annual and f.eps_annual[-1] and f.eps_annual[-1] > 0:
+    if f.pe is None and f.eps_comparable and f.eps_annual and f.eps_annual[-1] and f.eps_annual[-1] > 0:
         f.pe = f.price / f.eps_annual[-1]        # запасной P/E по последнему годовому EPS
 
     fund_checks = fundamental.run(f, halal, s)

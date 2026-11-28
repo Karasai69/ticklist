@@ -60,6 +60,7 @@ class Fundamentals:
     recommendation_mean: float | None = None
     target_price: float | None = None
     news_sentiment: str | None = None   # "positive" | "mixed" | "negative" | None
+    eps_comparable: bool = True         # False: EPS в другой валюте, чем цена, и пересчитать не удалось
 
 
 @dataclass

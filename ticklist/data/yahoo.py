@@ -10,7 +10,7 @@ from functools import lru_cache
 
 import pandas as pd
 
-from ..config import SECTOR_FALLBACK
+from ..config import FIN_CURRENCY_FALLBACK, SECTOR_FALLBACK
 from ..models import Fundamentals, InsiderTrade, MarketData
 from .base import DataProvider
 from .fear_greed import fetch_fear_greed
@@ -166,6 +166,22 @@ class YahooProvider(DataProvider):
         # С облачных серверов Yahoo часто не отдаёт сводку (.info), но отдаёт отчётность.
         # Поэтому всё, что можно, считаем из отчётности как запасной вариант.
         calc = ratios_from_statements(income, balance)
+        eps = _row(income, ("Diluted EPS", "Basic EPS"))
+        fcf = _row(cash, ("Free Cash Flow",))
+        # Отчётность может быть в другой валюте, чем цена (Казатомпром: тенге и доллары).
+        # Тогда EPS и FCF пересчитываем в валюту цены, иначе P/E получится бессмысленным.
+        fin_cur = info.get("financialCurrency") or FIN_CURRENCY_FALLBACK.get(ticker)
+        price_cur = info.get("currency") or self._price_currency(ticker)
+        comparable = True
+        if fin_cur and price_cur and fin_cur != price_cur:
+            rate = self._fx(price_cur, fin_cur)
+            if rate:
+                eps = [e / rate for e in eps]
+                fcf = [x / rate for x in fcf]
+            else:
+                comparable = False
+        elif not fin_cur and "." in ticker:
+            comparable = False          # иностранная бумага, валюта отчётности неизвестна
         peers = self.peers.get(ticker, [])
         return Fundamentals(
             ticker=ticker,
@@ -173,17 +189,43 @@ class YahooProvider(DataProvider):
             sector=info.get("sector") or SECTOR_FALLBACK.get(ticker, ""),
             price=info.get("currentPrice") or info.get("regularMarketPrice"),
             pe=info.get("trailingPE"),
-            eps_annual=_row(income, ("Diluted EPS", "Basic EPS")),
+            eps_annual=eps,
+            eps_comparable=comparable,
             roe=_first(info.get("returnOnEquity"), calc["roe"]),
             current_ratio=_first(info.get("currentRatio"), calc["current_ratio"]),
             debt_to_equity=_first(de / 100 if de is not None else None, calc["debt_to_equity"]),  # Yahoo: в процентах
             net_margin=_first(info.get("profitMargins"), calc["net_margin"]),
             peer_net_margins=[self._margin(p) for p in peers],
-            fcf_annual=_row(cash, ("Free Cash Flow",)),
+            fcf_annual=fcf,
             insider_trades=self._insiders(ticker),
             recommendation_mean=info.get("recommendationMean"),
             target_price=info.get("targetMeanPrice"),
         )
+
+    def _price_currency(self, symbol: str) -> str | None:
+        t = self._ticker(symbol)
+        for get in (lambda: t.history_metadata.get("currency"), lambda: t.fast_info["currency"]):
+            try:
+                cur = get()
+                if cur:
+                    return str(cur)
+            except Exception:
+                continue
+        return None
+
+    @lru_cache(maxsize=32)
+    def _fx(self, price_cur: str, fin_cur: str) -> float | None:
+        """Сколько единиц валюты отчётности в одной единице валюты цены (USD -> KZT ≈ 500)."""
+        for sym in (f"{price_cur}{fin_cur}=X", f"{fin_cur}=X" if price_cur == "USD" else None):
+            if not sym:
+                continue
+            try:
+                h = self._ticker(sym).history(period="5d")
+                if len(h):
+                    return float(h["Close"].iloc[-1])
+            except Exception:
+                continue
+        return None
 
     def _margin(self, symbol: str) -> float | None:
         m = self._info(symbol).get("profitMargins")

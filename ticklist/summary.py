@@ -50,6 +50,4 @@ def build_summary(r: AnalysisResult) -> list[str]:
         out.append("Жди, пока цена вернётся выше SMA 200 и начнётся фаза роста.")
     elif code == "SKIP_WEAK":
         out.append("Итог: пропустить — бизнес не проходит порог.")
-    else:
-        out.append(r.verdict.reason)
     return out

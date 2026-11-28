@@ -1,0 +1,12 @@
+# Render.com: New + -> Blueprint -> выбрать этот репозиторий
+services:
+  - type: web
+    name: ticklist
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true

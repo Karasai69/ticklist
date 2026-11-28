@@ -7,3 +7,4 @@ reports/
 node_modules/
 frontend/dist/
 .idea/
+push_github.bat

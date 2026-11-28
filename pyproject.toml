@@ -1,0 +1,10 @@
+[project]
+name = "ticklist"
+version = "0.1.0"
+description = "Ticklist — чек-лист для акций по тикеру"
+requires-python = ">=3.10"
+dependencies = ["pandas>=2.0", "numpy>=1.24", "yfinance>=0.2.40", "requests>=2.31", "django>=5.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

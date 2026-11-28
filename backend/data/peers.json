@@ -1,0 +1,58 @@
+{
+  "AAPL": [
+    "MSFT",
+    "GOOGL",
+    "DELL",
+    "HPQ",
+    "SONY"
+  ],
+  "MSFT": [
+    "AAPL",
+    "GOOGL",
+    "ORCL",
+    "ADBE",
+    "CRM"
+  ],
+  "NVDA": [
+    "AMD",
+    "AVGO",
+    "INTC",
+    "QCOM",
+    "MRVL"
+  ],
+  "AMD": [
+    "NVDA",
+    "INTC",
+    "QCOM",
+    "AVGO",
+    "MRVL"
+  ],
+  "GOOGL": [
+    "MSFT",
+    "META",
+    "AMZN",
+    "AAPL",
+    "ORCL"
+  ],
+  "META": [
+    "GOOGL",
+    "SNAP",
+    "PINS",
+    "MSFT",
+    "AMZN"
+  ],
+  "AMZN": [
+    "WMT",
+    "COST",
+    "MSFT",
+    "GOOGL",
+    "BABA"
+  ],
+  "TSLA": [
+    "GM",
+    "F",
+    "TM",
+    "RIVN",
+    "LCID"
+  ]
+}
